@@ -1,0 +1,31 @@
+when:
+  - event: push
+    branch: neos-ci-test
+
+# Use the installed Git and Python in Alpine. No external clone plugin.
+skip_clone: true
+steps:
+  - name: verify-brain-games
+    image: sh
+    commands:
+      - |
+        set -eu
+        test "$CI_REPO" = "albezver/devops-engineer-from-scratch-project-49"
+        test "$CI_COMMIT_BRANCH" = neos-ci-test
+        test "$CI_PIPELINE_EVENT" = push
+        test -n "$CI_COMMIT_SHA"
+        export GIT_TERMINAL_PROMPT=0 GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null
+        git init -q checkout
+        cd checkout
+        git fetch --quiet --depth=1 --no-tags https://github.com/albezver/devops-engineer-from-scratch-project-49.git "$CI_COMMIT_SHA"
+        git checkout -q --detach FETCH_HEAD
+        test "$(git rev-parse HEAD)" = "$CI_COMMIT_SHA"
+        python3 -I -m compileall -q -f brain_games
+        python3 -I - <<'PY'
+        from runpy import run_path
+        gcd = run_path("brain_games/games/gcd.py")["find_gcd"]
+        prime = run_path("brain_games/games/prime.py")["is_prime"]
+        assert gcd(54, 24) == 6 and gcd(21, 7) == 7
+        assert prime(97) and not prime(1) and not prime(49)
+        PY
+        echo "Verified commit $CI_COMMIT_SHA"
