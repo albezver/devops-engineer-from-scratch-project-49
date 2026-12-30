@@ -10,7 +10,7 @@ def find_gcd(first_number, second_number):
             first_number % second_number,
         )
 
-    return first_number
+    return abs(first_number)
 
 
 def generate_round():
